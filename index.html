@@ -25,7 +25,8 @@
 
 <section id="dienste">
 <div class="sechead"><h2>Dienste</h2>
-<div class="range" role="group" aria-label="Zeitraum der Verlaufskurven"><button type="button" data-range="1" aria-pressed="true">24 h</button><button type="button" data-range="7" aria-pressed="false">7 Tage</button></div>
+<div class="ctl"><div class="range" role="group" aria-label="Zeitraum der Verlaufskurven"><button type="button" data-range="1" aria-pressed="true">24 h</button><button type="button" data-range="7" aria-pressed="false">7 Tage</button></div>
+<button type="button" class="tbtn" data-trend aria-pressed="true" title="Trendlinie (gleitender Mittelwert) über den Diagrammen ein- oder ausblenden"><i class="sw"></i>Trend</button></div>
 </div>
 <div id="services"></div>
 </section>
@@ -49,6 +50,7 @@
 </div></footer>
 <noscript><p class="wrap small">Für die Live-Anzeige wird JavaScript benötigt.</p></noscript>
 <script src="config.js"></script>
+<script src="trend.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

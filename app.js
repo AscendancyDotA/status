@@ -25,6 +25,11 @@
   };
 
   let live = null, liveAt = 0, liveErr = null, latest = null, summary = null, rows = [], range = 1;
+  // trend lines over the charts (trend.js); on by default, the toggle is remembered per browser
+  const T = window.StatusTrend;
+  const TKEY = "status.trend";
+  let showTrend = (() => { try { return localStorage.getItem(TKEY) !== "0"; } catch { return true; } })();
+  const trendBtn = () => `<button type="button" class="tbtn" data-trend aria-pressed="${showTrend}" title="Trendlinie (gleitender Mittelwert) über den Diagrammen ein- oder ausblenden"><i class="sw"></i>Trend</button>`;
 
   // ---------- data ----------
   async function getJson(url, opts = {}) {
@@ -98,9 +103,23 @@
       area += `M${X(s[0][0]).toFixed(2)},33L` + p.join("L") + `L${X(s[s.length - 1][0]).toFixed(2)},33Z`;
     }
     const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-    const f = key.endsWith(".tx") || key.endsWith(".rx") ? bytes : (v) => nf(v, 1);
+    const counter = key.endsWith(".tx") || key.endsWith(".rx");
+    const f = counter ? bytes : (v) => nf(v, 1);
     const lbl = key.endsWith(".tx") ? `${f(mn)} → ${f(max)}` : `min ${f(mn)} · Ø ${f(avg)} · max ${f(max)}`;
-    return `<svg class="${cls}" viewBox="0 0 100 34" preserveAspectRatio="none" role="img" aria-label="Verlauf ${esc(lbl)}"><path class="spark-area" d="${area}"/><path class="spark-line" d="${line}"/></svg><div class="rng">${lbl}</div>`;
+    // trend: time EMA, 1 h time constant on the 24 h view, 4 h on the 7-day view; breaks at the same gaps as the
+    // curve. Not for month counters (tx/rx), which only ever grow.
+    let tr = "", trLbl = "";
+    if (showTrend && !counter && T) {
+      const tau = (range > 1 ? 4 : 1) * 3600, name = `Trend ${range > 1 ? 4 : 1} Std`;
+      const tsegs = T.emaTime(pts, tau, 2700).filter((s) => s.length > 2);
+      if (tsegs.length) {
+        const d = tsegs.map((s) => "M" + s.map(([t, v]) => `${X(t).toFixed(2)},${Y(v).toFixed(2)}`).join("L")).join("");
+        const lv = tsegs[tsegs.length - 1].at(-1)[1];
+        tr = `<path class="trend-line" d="${d}"/>`;
+        trLbl = `<div class="rng tlbl" title="Exponentiell gleitender Mittelwert, Zeitkonstante ${range > 1 ? 4 : 1} Std; Lücken unterbrechen die Linie">${name}: <b>${f(lv)}</b></div>`;
+      }
+    }
+    return `<svg class="${cls}" viewBox="0 0 100 34" preserveAspectRatio="none" role="img" aria-label="Verlauf ${esc(lbl)}"><path class="spark-area" d="${area}"/><path class="spark-line" d="${line}"/>${tr}</svg><div class="rng">${lbl}</div>${trLbl}`;
   }
   function uptimePct(id, days) {
     if (days === 1) {
@@ -226,9 +245,27 @@
     if (it.type === "tiles") return `<div class="metrics">${it.tiles.map((t) => `<div class="metric"><div class="v">${cell(t.v)}</div><div class="l">${esc(t.l)}</div>${t.s ? `<div class="rng">${esc(t.s)}</div>` : ""}</div>`).join("")}</div>`;
     if (it.type === "table") return `${it.title ? `<h4>${esc(it.title)}</h4>` : ""}<div class="tscroll"><table><thead><tr>${it.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${it.rows.map((r) => `<tr>${r.map((v) => `<td>${cell(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${it.note ? `<p class="small">${esc(it.note)}</p>` : ""}`;
     if (it.type === "bars") {
-      const max = Math.max(1, ...it.values), n = it.values.length;
-      const total = it.values.reduce((a, b) => a + b, 0);
-      return `<h4>${esc(it.title)} <span class="small">${it.sum === false ? "" : `Summe ${nf(total)} · `}höchster Wert ${nf(max)}</span></h4><div class="obars" role="img" aria-label="${esc(it.title)}">${it.values.map((v, i) => `<i style="height:${v ? Math.max(4, (v / max) * 100).toFixed(1) : 0}%" title="${esc(it.labels[i])}: ${nf(v)}"></i>`).join("")}</div><div class="upline"><span>${esc(it.labels[0])}</span>${n > 8 ? `<span>${esc(it.labels[Math.floor(n / 2)])}</span>` : ""}<span>${esc(it.labels[n - 1])}</span></div>${it.note ? `<p class="small">${esc(it.note)}</p>` : ""}`;
+      const vals = it.values.map((v) => (typeof v === "number" && isFinite(v) ? v : null)), n = vals.length;
+      const max = Math.max(1, ...vals.map((v) => v ?? 0));
+      const total = vals.reduce((a, b) => a + (b ?? 0), 0);
+      const cfg = showTrend && T ? T.resolve(it) : null;
+      const tv = cfg ? T.series(vals, cfg.kind, cfg.window) : null;
+      const tlast = tv ? T.last(tv) : null;
+      const fmt = (v) => nf(v, Math.abs(v) < 10 ? 1 : 0);
+      let svg = "";
+      if (tv && tlast != null) {
+        // one SVG unit per bar, line through the bar centres; null breaks the line
+        let d = "", pen = false;
+        tv.forEach((v, i) => {
+          if (v == null) { pen = false; return; }
+          d += `${pen ? "L" : "M"}${(i + 0.5).toFixed(2)},${(100 - (v / max) * 100).toFixed(2)}`;
+          pen = true;
+        });
+        svg = `<svg class="otrend" viewBox="0 0 ${n} 100" preserveAspectRatio="none" aria-hidden="true"><path class="trend-line" d="${d}"/></svg>`;
+      }
+      const tip = (i) => `${esc(it.labels[i])}: ${vals[i] == null ? "keine Daten" : nf(vals[i])}${tv && tv[i] != null ? ` · ${esc(cfg.label)}: ${fmt(tv[i])}` : ""}`;
+      const tl = tlast != null ? ` · <span class="tlbl" title="${cfg.kind === "ema" ? "Exponentiell gleitender" : "Gleitender"} Mittelwert über ${cfg.window} Werte; fehlende Werte zählen nicht als 0">${esc(cfg.label)}: <b>${fmt(tlast)}</b></span>` : "";
+      return `<h4>${esc(it.title)} <span class="small">${it.sum === false ? "" : `Summe ${nf(total)} · `}höchster Wert ${nf(max)}${tl}</span></h4><div class="obars" role="img" aria-label="${esc(it.title)}">${vals.map((v, i) => `<i class="${v == null ? "nod" : ""}" style="height:${v == null ? 100 : v ? Math.max(4, (v / max) * 100).toFixed(1) : 0}%" title="${tip(i)}"></i>`).join("")}${svg}</div><div class="upline"><span>${esc(it.labels[0])}</span>${n > 8 ? `<span>${esc(it.labels[Math.floor(n / 2)])}</span>` : ""}<span>${esc(it.labels[n - 1])}</span></div>${it.note ? `<p class="small">${esc(it.note)}</p>` : ""}`;
     }
     return "";
   }
@@ -239,12 +276,12 @@
     const forget = `<button type="button" class="linkbtn" id="owner-forget">Schlüssel von diesem Gerät entfernen</button>`;
     let html = "";
     if (!owner) html = `<h2>Betreiber-Zahlen</h2><div class="card"><p class="small">${ownerErr ? "Nicht abrufbar – der Schlüssel passt nicht oder der Server ist nicht erreichbar." : "Lade …"} ${forget}</p></div>`;
-    else for (const d of owner.docs || []) {
-      html += `<div class="sechead"><h2>${esc(d.title || d.id)}</h2><span class="small">${d.at ? "Stand " + sdf.format(new Date(d.at * 1000)).replace(",", "") + " · " : ""}nur mit Schlüssel sichtbar</span></div>`;
-      if (d.error) { html += `<div class="card"><p class="small">Noch keine Daten.</p></div>`; continue; }
+    else (owner.docs || []).forEach((d, di) => {
+      html += `<div class="sechead"><h2>${esc(d.title || d.id)}</h2><span class="small">${d.at ? "Stand " + sdf.format(new Date(d.at * 1000)).replace(",", "") + " · " : ""}nur mit Schlüssel sichtbar${di === 0 ? " " + trendBtn() : ""}</span></div>`;
+      if (d.error) { html += `<div class="card"><p class="small">Noch keine Daten.</p></div>`; return; }
       if (d.note) html += `<p class="small">${esc(d.note)}</p>`;
       for (const s of d.sections || []) html += `<article class="card owner"><div class="chead"><div class="title"><h3>${esc(s.title)}</h3></div></div>${s.note ? `<p class="small">${esc(s.note)}</p>` : ""}${(s.items || []).map(ownerItem).join("")}</article>`;
-    }
+    });
     if (owner) html += `<p class="small">${ownerErr ? "Letzter Abruf fehlgeschlagen – angezeigt wird der vorige Stand. " : ""}${forget}</p>`;
     el.innerHTML = html;
     $("#owner-forget")?.addEventListener("click", () => { store.set(null); owner = null; renderOwner(); });
@@ -256,6 +293,15 @@
     document.querySelectorAll(".range button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     render();
   }));
+  // one switch for every chart on the page (public curves and owner bar rows)
+  document.addEventListener("click", (ev) => {
+    if (!ev.target.closest || !ev.target.closest("[data-trend]")) return;
+    showTrend = !showTrend;
+    try { localStorage.setItem(TKEY, showTrend ? "1" : "0"); } catch {}
+    document.querySelectorAll("[data-trend]").forEach((x) => x.setAttribute("aria-pressed", String(showTrend)));
+    render(); if (store.get()) renderOwner();
+  });
+  document.querySelectorAll("[data-trend]").forEach((x) => x.setAttribute("aria-pressed", String(showTrend)));
   loadHistory(); loadLive();
   setInterval(loadLive, C.refreshMs);
   setInterval(loadHistory, C.historyRefreshMs);

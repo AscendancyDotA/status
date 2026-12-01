@@ -11,6 +11,8 @@ Live-Statusseite für die Dienste von AscendancyDotA: **https://ascendancydota.g
 - **Ausgehender Traffic** – Verbrauch im laufenden Monat (vnStat) gegen die 10 TB/Monat, die Oracle kostenlos
   lässt, plus Hochrechnung aufs Monatsende. Über 70 % Hochrechnung wird gelb gewarnt, über 100 % rot.
 - **Verlauf** (24 h / 7 Tage) als kleine SVG-Kurven und **Verfügbarkeit** pro Dienst (24 h, 7, 30, 90 Tage + 90-Tage-Balken).
+- **Trendlinien** über den Verlaufskurven und den Balkenreihen der Betreiber-Ansicht (siehe „Trendlinien“), mit Schalter
+  „Trend“ (wird im Browser gemerkt).
 
 Veröffentlicht werden nur Zahlen – keine Namen, keine IP-Adressen von Nutzern, keine Schlüssel.
 Keine Cookies, keine Tracker, keine externen Schriften oder Bibliotheken.
@@ -106,6 +108,46 @@ Adresszeile entfernt. Ohne Schlüssel fragt die Seite nichts ab und zeigt nichts
 sich selbst (Abschnitte mit Kacheln, Tabellen und Balkenreihen); die Seite kennt ihren Inhalt nicht. In den
 Verlauf (`data`-Branch) gelangt davon nichts.
 
+### Format der Dokumente
+
+```json
+{
+  "title": "Binokel – Spielbetrieb", "at": 1764590000, "note": "optional",
+  "sections": [
+    { "title": "Verlauf (30 Tage)", "note": "optional", "items": [
+      { "type": "tiles", "tiles": [ { "v": 42, "l": "Partien heute", "s": "7 Tage: 300" } ] },
+      { "type": "table", "title": "…", "cols": ["Tag", "Partien"], "rows": [["01.12.", 42]], "note": "optional" },
+      { "type": "bars", "title": "Partien pro Tag", "labels": ["02.11.", "…", "01.12."], "values": [12, null, 40],
+        "sum": true, "note": "optional", "trend": { "kind": "sma", "window": 7, "unit": "T" } }
+    ] }
+  ]
+}
+```
+
+Balkenreihen (`bars`): `values` und `labels` gleich lang; `null` = **keine Daten** (gestreifter Balken, zählt nicht als 0 –
+eine echte Null schreibt man als `0`). `sum: false`, wenn die Summe nichts bedeutet (verschiedene Personen pro Tag).
+`trend` (optional):
+
+| Wert | Wirkung |
+|------|---------|
+| fehlt | Standard: Ø der letzten 7 Tage (`sma`, 7, „Trend 7 T“) – aber nur, wenn alle `labels` Datumsangaben sind (`TT.MM.`, `TT.MM.JJJJ`, `JJJJ-MM-TT`) und es mindestens 10 Balken gibt. Verteilungen wie „pro Uhrzeit“ oder „pro Wochentag“ bekommen so keine Linie. |
+| `false` oder `{ "kind": "none" }` | keine Trendlinie |
+| `true` | Standard erzwingen (auch ohne Datums-Beschriftung) |
+| `{ "kind": "sma" \| "ema", "window": N, "unit": "T", "label": "…" }` | eigene Einstellung; fehlende Felder vom Standard. `window` 2 … Balkenzahl − 1; `label` ersetzt „Trend N unit“ |
+
+## Trendlinien
+
+- **Verlauf (15-Minuten-Werte):** exponentiell gleitender Mittelwert (EMA) über die Zeit, Zeitkonstante 1 Std in der
+  24-h-Ansicht und 4 Std in der 7-Tage-Ansicht. Er hängt nur von früheren Werten ab und endet deshalb genau bei „jetzt“
+  (ein zentrierter Mittelwert hörte ein halbes Fenster davor auf); die Gewichte richten sich nach der echten Zeit,
+  verspätete Cron-Läufe verzerren ihn nicht. Eine Lücke über 45 Minuten unterbricht ihn wie die Kurve, danach beginnt er
+  neu beim ersten Wert. Keine Linie bei den Monatszählern (Traffic), die nur steigen.
+- **Tageswerte (Betreiber-Balken):** Mittelwert der letzten 7 Tage. Sieben Tage gleichen den Wochenrhythmus (Wochenende)
+  genau aus, und „Ø der letzten 7 Tage“ lässt sich von Hand nachrechnen. Tage ohne Daten (`null`) werden übersprungen und
+  überbrückt; die Linie beginnt, sobald 4 der 7 Tage Werte haben, und reißt erst ab, wenn 7 Tage am Stück fehlen.
+  `ema` (α = 2/(N+1)) gibt es pro Reihe über `trend.kind`.
+- Der letzte Wert steht neben der Kurve bzw. in der Überschrift („Trend 7 T: 42“), jeder Balken zeigt ihn im Tooltip.
+
 ## Neuen Dienst hinzufügen (z. B. Stream-Relay)
 
 Nur die Exporter-Config erweitern – die Seite und die Action übernehmen neue Dienste automatisch.
@@ -143,3 +185,7 @@ nicht eingebaut – bei Bedarf als zusätzlicher Wert `host.billing` im Exporter
 ```
 python -m http.server 8000   # dann http://localhost:8000/
 ```
+
+Ohne Server und ohne Schlüssel: `test/demo.html` direkt im Browser öffnen (file://) – Testdaten mit Spitzen, flachen
+Reihen, Lücken und Tagen ohne Daten (`test/fake-data.js`; läuft nur lokal, auf der veröffentlichten Seite verweigert sie
+sich). Rechentest der Trendlinien: `bun test test/` (oder `node --test test/`).
