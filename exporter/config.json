@@ -46,7 +46,8 @@
         },
         {
           "key": "db",
-          "file": "/home/ubuntu/data/binokel.sqlite",
+          "path": "db",
+          "unit": "B",
           "label": "Datenbank",
           "spark": true
         }

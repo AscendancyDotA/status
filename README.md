@@ -5,7 +5,7 @@ Live-Statusseite für die Dienste von AscendancyDotA: **https://ascendancydota.g
 ## Was die Seite zeigt
 
 - **Binokel** – Online/Offline, offene Tische, aktive Verbindungen, Partien gesamt (aus `/health` des Spielservers),
-  **Datenbank** – aktuelle Größe der SQLite-Datei plus ihrer `-wal`-Datei (vom Exporter direkt gemessen, mit Verlaufskurve)
+  **Datenbank** – aktuelle Größe der SQLite-Datei plus ihrer `-wal`-Datei (der Spielserver nennt sie in `/health` als `db`, mit Verlaufskurve)
 - **TeamSpeak** – Online/Offline (UDP-Port 9987) und Nutzer online (über WebQuery/ServerQuery auf `127.0.0.1`).
   Solange der Dienst in der Exporter-Config `"enabled": false` hat, steht dort „Noch nicht eingerichtet“.
 - **Oracle-Server** – CPU-Auslastung, Load, RAM, Speicher, Laufzeit seit Neustart
@@ -170,18 +170,17 @@ Typen:
 | `systemd`   | `systemctl is-active <unit>`                                            |
 | `teamspeak` | UDP-Port lauscht + optional WebQuery/ServerQuery für Nutzerzahl         |
 
-Statt `"path"` kann eine Metrik `"file"` haben: dann ist der Wert die Größe dieser Datei in Bytes (plus `<file>-wal`,
-falls vorhanden – passt für SQLite), gemessen auf dem Server, auch wenn der Dienst gerade offline ist. Fehlt die Datei oder
-darf der Exporter sie nicht sehen, ist der Wert `null` („–“). Die Seite zeigt solche Werte als kB / MB / GB. So kommt die
-Datenbankgröße von Binokel auf die Seite (`services[].metrics` beim Dienst `binokel`):
+Eine Metrik mit `"unit": "B"` ist ein Byte-Wert; die Seite zeigt ihn als kB / MB / GB. So kommt die Datenbankgröße von
+Binokel auf die Seite – der Spielserver nennt sie selbst in `/health` (`db`: Datei plus `-wal`), der Exporter braucht
+dafür keinen Zugang zum Datenordner (`services[].metrics` beim Dienst `binokel`):
 
 ```json
-{ "key": "db", "file": "/home/ubuntu/data/binokel.sqlite", "label": "Datenbank", "spark": true }
+{ "key": "db", "path": "db", "unit": "B", "label": "Datenbank", "spark": true }
 ```
 
-Achtung: Der Dienst läuft als `statusexp` mit `ProtectHome=tmpfs` (siehe `status-exporter.service`) und sieht unter
-`/home` nur `/home/ubuntu/.bun/bin` – `/home/ubuntu/data` ist für ihn unsichtbar, der Wert bleibt dann „–“, bis die Datei
-für den Exporter lesbar gemacht wird (bewusste Entscheidung, nicht automatisch eingerichtet).
+Für andere Dienste kann eine Metrik statt `"path"` auch `"file"` haben: dann misst der Exporter die Größe dieser Datei
+(plus `<file>-wal`) selbst, auch wenn der Dienst offline ist. Das geht nur für Dateien, die der Dienst-Benutzer
+`statusexp` sehen darf – unter `/home` ist das wegen `ProtectHome=tmpfs` nur `/home/ubuntu/.bun/bin`.
 
 Optional: `"unit"` (zusätzliche systemd-Prüfung → „Eingeschränkt“), `"enabled": false` (Karte „Noch nicht
 eingerichtet“), `"hidden": true` (gar nicht veröffentlichen), `"link"`/`"linkLabel"`.
