@@ -30,6 +30,7 @@
       m: {
         "binokel.players": players,
         "binokel.tables": 3, // flat
+        "binokel.db": Math.round(48e6 + (t - (now - 8 * DAY)) * 6), // slowly growing database (bytes)
         "teamspeak.clients": rnd() < 0.1 ? 2 : 0,
         "host.cpu": Math.round(cpu * 10) / 10,
         "host.load": Math.round((0.3 + evening * 0.8 + rnd() * 0.3) * 10) / 10,
@@ -57,6 +58,7 @@
         { key: "players", label: "Verbindungen", value: last["binokel.players"], spark: true },
         { key: "tables", label: "Tische offen", value: 3, spark: true },
         { key: "matches", label: "Partien gesamt", value: 18234 },
+        { key: "db", label: "Datenbank", value: last["binokel.db"], spark: true, unit: "B" },
       ] },
       { id: "teamspeak", name: "TeamSpeak", desc: "Sprachserver", state: "up", metrics: [{ key: "clients", label: "Nutzer online", value: 0, spark: true }] },
     ],

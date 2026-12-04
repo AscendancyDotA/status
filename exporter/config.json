@@ -43,6 +43,12 @@
           "key": "matches",
           "path": "matches",
           "label": "Partien gesamt"
+        },
+        {
+          "key": "db",
+          "file": "/home/ubuntu/data/binokel.sqlite",
+          "label": "Datenbank",
+          "spark": true
         }
       ]
     },

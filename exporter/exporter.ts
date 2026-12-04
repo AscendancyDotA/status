@@ -13,7 +13,8 @@ type SvcCfg = {
   enabled?: boolean;          // false => card shows "noch nicht eingerichtet"
   hidden?: boolean;           // true  => not published at all
   url?: string; timeoutMs?: number;
-  metrics?: { key: string; path: string; label: string; spark?: boolean; unit?: string }[];
+  // `path`: number from the health JSON; `file`: size of a local file in bytes (SQLite: plus its -wal), unit "B"
+  metrics?: { key: string; path?: string; file?: string; label: string; spark?: boolean; unit?: string }[];
   unit?: string;              // systemd unit name (type systemd, optional extra check for others)
   udpPort?: number;           // teamspeak voice port, checked via `ss`
   query?: "webquery" | "serverquery" | "none";
@@ -45,6 +46,9 @@ const sh = (cmd: string[]): string => {
 const read = (p: string) => { try { return readFileSync(p, "utf8"); } catch { return ""; } };
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(+v) ? +v : null);
 const pick = (o: any, path: string) => path.split(".").reduce((a, k) => (a == null ? a : a[k]), o);
+const fileSize = (p: string): number | null => { try { return statSync(p).size; } catch { return null; } };
+// database size: the file plus its write-ahead log (a missing -wal counts 0, a missing file gives null)
+const dbBytes = (p: string) => { const s = fileSize(p); return s == null ? null : s + (fileSize(p + "-wal") ?? 0); };
 
 // ---- CPU usage: sampled from /proc/stat every 10 s ----
 let prevCpu: number[] | null = null;
@@ -151,10 +155,11 @@ async function checkService(c: SvcCfg) {
   let state = "down", ms: number | null = null;
   try {
     if (c.type === "http") {
-      const r = await httpJson(c.url!, c.timeoutMs);
-      ms = r.ms;
-      state = r.ok && (r.body?.ok ?? true) !== false ? "up" : "down";
-      for (const m of c.metrics ?? []) metrics.push({ key: m.key, label: m.label, value: state === "up" ? num(pick(r.body, m.path)) : null, spark: m.spark, unit: m.unit });
+      let r: Awaited<ReturnType<typeof httpJson>> | null = null;
+      try { r = await httpJson(c.url!, c.timeoutMs); ms = r.ms; } catch { /* unreachable: down, file metrics still count */ }
+      state = r && r.ok && (r.body?.ok ?? true) !== false ? "up" : "down";
+      // file metrics are measured on this box and stay valid while the service is down
+      for (const m of c.metrics ?? []) metrics.push({ key: m.key, label: m.label, value: m.file ? dbBytes(m.file) : state === "up" ? num(pick(r?.body, m.path ?? "")) : null, spark: m.spark, unit: m.file ? "B" : m.unit });
       if (state === "up" && c.unit && !unitActive(c.unit)) state = "degraded";
     } else if (c.type === "systemd") {
       state = unitActive(c.unit!) ? "up" : "down";

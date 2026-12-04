@@ -4,7 +4,8 @@ Live-Statusseite für die Dienste von AscendancyDotA: **https://ascendancydota.g
 
 ## Was die Seite zeigt
 
-- **Binokel** – Online/Offline, offene Tische, aktive Verbindungen, Partien gesamt (aus `/health` des Spielservers)
+- **Binokel** – Online/Offline, offene Tische, aktive Verbindungen, Partien gesamt (aus `/health` des Spielservers),
+  **Datenbank** – aktuelle Größe der SQLite-Datei plus ihrer `-wal`-Datei (vom Exporter direkt gemessen, mit Verlaufskurve)
 - **TeamSpeak** – Online/Offline (UDP-Port 9987) und Nutzer online (über WebQuery/ServerQuery auf `127.0.0.1`).
   Solange der Dienst in der Exporter-Config `"enabled": false` hat, steht dort „Noch nicht eingerichtet“.
 - **Oracle-Server** – CPU-Auslastung, Load, RAM, Speicher, Laufzeit seit Neustart
@@ -169,6 +170,19 @@ Typen:
 | `systemd`   | `systemctl is-active <unit>`                                            |
 | `teamspeak` | UDP-Port lauscht + optional WebQuery/ServerQuery für Nutzerzahl         |
 
+Statt `"path"` kann eine Metrik `"file"` haben: dann ist der Wert die Größe dieser Datei in Bytes (plus `<file>-wal`,
+falls vorhanden – passt für SQLite), gemessen auf dem Server, auch wenn der Dienst gerade offline ist. Fehlt die Datei oder
+darf der Exporter sie nicht sehen, ist der Wert `null` („–“). Die Seite zeigt solche Werte als kB / MB / GB. So kommt die
+Datenbankgröße von Binokel auf die Seite (`services[].metrics` beim Dienst `binokel`):
+
+```json
+{ "key": "db", "file": "/home/ubuntu/data/binokel.sqlite", "label": "Datenbank", "spark": true }
+```
+
+Achtung: Der Dienst läuft als `statusexp` mit `ProtectHome=tmpfs` (siehe `status-exporter.service`) und sieht unter
+`/home` nur `/home/ubuntu/.bun/bin` – `/home/ubuntu/data` ist für ihn unsichtbar, der Wert bleibt dann „–“, bis die Datei
+für den Exporter lesbar gemacht wird (bewusste Entscheidung, nicht automatisch eingerichtet).
+
 Optional: `"unit"` (zusätzliche systemd-Prüfung → „Eingeschränkt“), `"enabled": false` (Karte „Noch nicht
 eingerichtet“), `"hidden": true` (gar nicht veröffentlichen), `"link"`/`"linkLabel"`.
 Metriken mit `"spark": true` bekommen eine Verlaufskurve.
@@ -188,4 +202,5 @@ python -m http.server 8000   # dann http://localhost:8000/
 
 Ohne Server und ohne Schlüssel: `test/demo.html` direkt im Browser öffnen (file://) – Testdaten mit Spitzen, flachen
 Reihen, Lücken und Tagen ohne Daten (`test/fake-data.js`; läuft nur lokal, auf der veröffentlichten Seite verweigert sie
-sich). Rechentest der Trendlinien: `bun test test/` (oder `node --test test/`).
+sich). Tests (Trendlinien-Rechnung, Exporter mit Datei-Metrik): `bun test test/` (oder `node --test "test/*.test.mjs"`;
+der Exporter-Test braucht `bun` und wird sonst übersprungen).

@@ -81,7 +81,9 @@
     const m = s && (s.metrics || []).find((x) => x.key === k);
     return m ? m.value : null;
   }
-  function spark(key, cls = "") {
+  // byte metrics (unit "B", e.g. database size) are shown like the other byte values (kB / MB / GB)
+  const mval = (m) => (m.value == null ? "–" : m.unit === "B" ? bytes(m.value) : nf(m.value) + (m.unit ? " " + esc(m.unit) : ""));
+  function spark(key, cls = "", fmt = null) {
     const pts = series(key);
     if (pts.length < 2) return `<div class="rng">Verlauf folgt</div>`;
     const now = Date.now() / 1000, t0 = now - range * 86400;
@@ -104,7 +106,7 @@
     }
     const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
     const counter = key.endsWith(".tx") || key.endsWith(".rx");
-    const f = counter ? bytes : (v) => nf(v, 1);
+    const f = fmt ?? (counter ? bytes : (v) => nf(v, 1));
     const lbl = key.endsWith(".tx") ? `${f(mn)} → ${f(max)}` : `min ${f(mn)} · Ø ${f(avg)} · max ${f(max)}`;
     // trend: time EMA, 1 h time constant on the 24 h view, 4 h on the 7-day view; breaks at the same gaps as the
     // curve. Not for month counters (tx/rx), which only ever grow.
@@ -148,8 +150,8 @@
       <div class="upline"><span>vor 90 Tagen</span><span>heute</span></div>
       <div class="upsum">Verfügbarkeit: <span>24 h <b>${f(1)}</b></span> · <span>7 T <b>${f(7)}</b></span> · <span>30 T <b>${f(30)}</b></span> · <span>90 T <b>${f(90)}</b></span></div></div>`;
   }
-  const metricBox = (value, label, sparkKey, cls = "") =>
-    `<div class="metric"><div class="v">${value}</div><div class="l">${esc(label)}</div>${sparkKey ? spark(sparkKey, cls) : ""}</div>`;
+  const metricBox = (value, label, sparkKey, cls = "", fmt = null) =>
+    `<div class="metric"><div class="v">${value}</div><div class="l">${esc(label)}</div>${sparkKey ? spark(sparkKey, cls, fmt) : ""}</div>`;
   const pill = (st) => `<span class="pill s-${st}"><span class="dot s-${st}"></span>${STATE[st] ?? st}</span>`;
 
   // ---------- render ----------
@@ -183,7 +185,7 @@
         html += `<p class="note info">Dieser Dienst wird gerade eingerichtet und erscheint hier automatisch, sobald er läuft.</p>`;
       } else {
         const ms = s.metrics ?? [];
-        if (ms.length) html += `<div class="metrics">${ms.map((m) => metricBox(m.value == null ? "–" : nf(m.value) + (m.unit ? " " + esc(m.unit) : ""), m.label, m.spark ? `${s.id}.${m.key}` : null)).join("")}</div>`;
+        if (ms.length) html += `<div class="metrics">${ms.map((m) => metricBox(mval(m), m.label, m.spark ? `${s.id}.${m.key}` : null, "", m.unit === "B" ? bytes : null)).join("")}</div>`;
         html += uptimeBlock(s.id);
       }
       html += `</article>`;
