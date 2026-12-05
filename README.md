@@ -125,6 +125,12 @@ Verlauf (`data`-Branch) gelangt davon nichts.
 }
 ```
 
+Platz-Verläufe (`ranks`, z. B. der Platz einer App in der Play-Suche): `{ "type": "ranks", "title": "Verlauf", "labels":
+["01.12.", "…"], "rows": [ { "label": "Binokel", "sub": "„binokel“", "values": [3, 2, 0, null], "of": [30, 30, 30, null] } ] }`
+– je Zeile eine kleine Linie, oben = Platz 1. `values`: ein Platz, `0` = nachgesehen und nicht auf der Liste (grauer
+Punkt am unteren Rand), `null` = an dem Tag nicht nachgesehen (Lücke); `of` = wie lang die Liste an dem Tag war. Zeilen,
+die nie auf der Liste standen, nennt die Seite in einem Satz statt als leere Linie.
+
 Balkenreihen (`bars`): `values` und `labels` gleich lang; `null` = **keine Daten** (gestreifter Balken, zählt nicht als 0 –
 eine echte Null schreibt man als `0`). `sum: false`, wenn die Summe nichts bedeutet (verschiedene Personen pro Tag).
 `trend` (optional):

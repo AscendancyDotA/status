@@ -89,6 +89,14 @@
           { type: "bars", title: "Neue Konten pro Tag (1 Tag ohne Daten)", labels, values: accounts },
           { type: "bars", title: "Gleichbleibend", labels, values: flat, note: "Flache Reihe: Trend = 5." },
         ] },
+        { title: "Plätze (type: ranks)", items: [
+          { type: "ranks", title: "Verlauf", labels, rows: [
+            { label: "Binokel", sub: "„binokel“", values: days.map((_, i) => (i < 4 ? 5 : i < 12 ? 3 : 2)), of: days.map(() => 30) },
+            { label: "Schnapsen", sub: "„schnapsen“", values: days.map((_, i) => (i < 8 ? 0 : i === 15 ? null : Math.max(9, 24 - i))), of: days.map(() => 20) },
+            { label: "Gaigel (ein Tag)", sub: "„gaigel“", values: days.map((_, i) => (i === days.length - 1 ? 3 : null)), of: days.map(() => 50) },
+            { label: "Skat", sub: "„skat“", values: days.map(() => 0), of: days.map(() => 30) },
+          ] },
+        ] },
         { title: "Funktionen (Hinweise im JSON)", items: [
           { type: "bars", title: "Funktion genutzt – trend {kind: ema, window: 3}", labels, values: funcs, trend: { kind: "ema", window: 3, unit: "T" } },
           { type: "bars", title: "Ohne Trend – trend: false", labels, values: matches, trend: false },

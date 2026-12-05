@@ -87,6 +87,15 @@ svg:has(.trend-line) .spark-line{opacity:.5;stroke-width:1.2}
 .obars i.nod{background:repeating-linear-gradient(135deg,var(--track) 0 3px,transparent 3px 6px);border-radius:2px}
 .obars:has(.otrend) i:not(.nod){opacity:.7}
 .otrend{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.ranks{display:grid;grid-template-columns:minmax(9rem,max-content) 1fr max-content;gap:.35rem .9rem;align-items:center}
+.rrow{display:contents}
+.rrow .rl{white-space:nowrap}
+.rspark{width:100%;height:34px;overflow:visible;border-bottom:1px dashed var(--line)}
+.rline{fill:none;stroke:var(--acc2);stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.rdot{fill:none;stroke:var(--acc2);stroke-width:6;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.rdot.off{stroke:var(--idle)}
+.rrow .rv{text-align:right;min-width:2.5rem;font-variant-numeric:tabular-nums}
+@media (max-width:520px){.ranks{grid-template-columns:1fr max-content}.rrow .rl{grid-column:1 / -1;margin-top:.3rem}}
 .linkbtn{font:inherit;color:var(--mut);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
 footer{border-top:1px solid var(--line);margin-top:2rem}
 footer .wrap{padding-top:1.2rem;padding-bottom:2rem;display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;color:var(--mut);font-size:.88rem}

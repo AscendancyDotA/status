@@ -269,6 +269,28 @@
       const tl = tlast != null ? ` · <span class="tlbl" title="${cfg.kind === "ema" ? "Exponentiell gleitender" : "Gleitender"} Mittelwert über ${cfg.window} Werte; fehlende Werte zählen nicht als 0">${esc(cfg.label)}: <b>${fmt(tlast)}</b></span>` : "";
       return `<h4>${esc(it.title)} <span class="small">${it.sum === false ? "" : `Summe ${nf(total)} · `}höchster Wert ${nf(max)}${tl}</span></h4><div class="obars" role="img" aria-label="${esc(it.title)}">${vals.map((v, i) => `<i class="${v == null ? "nod" : ""}" style="height:${v == null ? 100 : v ? Math.max(4, (v / max) * 100).toFixed(1) : 0}%" title="${tip(i)}"></i>`).join("")}${svg}</div><div class="upline"><span>${esc(it.labels[0])}</span>${n > 8 ? `<span>${esc(it.labels[Math.floor(n / 2)])}</span>` : ""}<span>${esc(it.labels[n - 1])}</span></div>${it.note ? `<p class="small">${esc(it.note)}</p>` : ""}`;
     }
+    if (it.type === "ranks") {
+      // Places over time, one small line per row (rank 1 at the top). values: a place, 0 = looked and not on the list,
+      // null = not looked that day; of: how long the list was. Rows that were never on the list are named in one line.
+      const n = it.labels.length;
+      const x = (i) => (n === 1 ? 50 : (i / (n - 1)) * 100);
+      const row = (r) => {
+        const cap = Math.max(10, ...r.of.map((v) => v ?? 0)) + 1; // one below the last place = „not on the list“
+        const y = (v) => (((v === 0 ? cap : v) - 1) / (cap - 1)) * 100;
+        let d = "", pen = false, dots = "", off = "";
+        r.values.forEach((v, i) => {
+          if (v == null) { pen = false; return; }
+          const pt = `${x(i).toFixed(2)},${y(v).toFixed(2)}`;
+          d += `${pen ? "L" : "M"}${pt}`; pen = true;
+          if (v === 0) off += `M${pt}h0`; else dots += `M${pt}h0`;
+        });
+        const li = r.values.reduce((a, v, i) => (v == null ? a : i), -1), last = li < 0 ? null : r.values[li];
+        const tip = r.values.map((v, i) => (v == null ? null : `${it.labels[i]}: ${v === 0 ? `nicht unter ${r.of[i] ?? "?"}` : `Platz ${v}`}`)).filter(Boolean).slice(-14).join(" · ");
+        return `<div class="rrow" title="${esc(tip)}"><div class="rl"><b>${esc(r.label)}</b> <span class="small">${esc(r.sub || "")}</span></div><svg class="rspark" viewBox="0 -8 100 116" preserveAspectRatio="none" role="img" aria-label="${esc(tip)}"><path class="rline" d="${d}"/><path class="rdot" d="${dots}"/><path class="rdot off" d="${off}"/></svg><div class="rv">${last == null ? "–" : last === 0 ? `<span class="small">&gt; ${r.of[li] ?? "?"}</span>` : `<b>${nf(last)}</b>`}</div></div>`;
+      };
+      const on = it.rows.filter((r) => r.values.some((v) => v)), never = it.rows.filter((r) => !r.values.some((v) => v));
+      return `${it.title ? `<h4>${esc(it.title)} <span class="small">${esc(it.labels[0] ?? "")}${n > 1 ? ` – ${esc(it.labels[n - 1])}` : ""} · oben = Platz 1</span></h4>` : ""}<div class="ranks">${on.map(row).join("")}</div>${never.length ? `<p class="small">Noch nie auf der Ergebnisseite: ${never.map((r) => esc(r.label)).join(", ")}.</p>` : ""}${it.note ? `<p class="small">${esc(it.note)}</p>` : ""}`;
+    }
     return "";
   }
   function renderOwner() {
