@@ -1,3 +1,4 @@
 [
-{"t":1798166199,"up":{"host":1,"binokel":1,"teamspeak":1,"relay":1},"m":{"binokel.players":4,"binokel.tables":47,"binokel.db":45212160,"teamspeak.clients":0,"relay.streams":0,"host.cpu":5.1,"host.mem":13.1,"host.disk":27.6,"host.load":0.6,"host.tx":42753182360,"host.rx":27358522526}}
+{"t":1798166199,"up":{"host":1,"binokel":1,"teamspeak":1,"relay":1},"m":{"binokel.players":4,"binokel.tables":47,"binokel.db":45212160,"teamspeak.clients":0,"relay.streams":0,"host.cpu":5.1,"host.mem":13.1,"host.disk":27.6,"host.load":0.6,"host.tx":42753182360,"host.rx":27358522526}},
+{"t":1798191156,"up":{"host":1,"binokel":1,"teamspeak":1,"relay":1},"m":{"binokel.players":19,"binokel.tables":56,"binokel.db":45867688,"teamspeak.clients":0,"relay.streams":0,"host.cpu":8.5,"host.mem":12.5,"host.disk":27.8,"host.load":0.2,"host.tx":44639645440,"host.rx":27778315474}}
 ]
