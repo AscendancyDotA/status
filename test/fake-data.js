@@ -89,6 +89,16 @@
           { type: "bars", title: "Neue Konten pro Tag (1 Tag ohne Daten)", labels, values: accounts },
           { type: "bars", title: "Gleichbleibend", labels, values: flat, note: "Flache Reihe: Trend = 5." },
         ] },
+        { title: "Käufe (type: series)", items: [
+          { type: "tiles", title: "Kacheln mit Überschrift", note: "und einem Satz darunter", tiles: [{ v: 3, l: "Käufe", s: "7,97 €" }, { v: 0, l: "Stripe", s: "0,00 €" }] },
+          { type: "series", title: "Käufe", unit: "€", labels, series: [
+            { name: "Google Play", values: days.map((_, i) => (i % 9 === 4 ? 4.99 : 0)) },
+            { name: "Windows", values: days.map((_, i) => (i === 13 ? 1.99 : i === 22 ? 9.99 : 0)), base: 1.99 },
+            { name: "Stripe", values: days.map(() => 0) },
+          ] },
+          { type: "series", title: "Eine Reihe", labels, series: [{ name: "angesehen", values: days.map((_, i) => (i === 25 ? 50 : i % 4)) }] },
+          { type: "series", title: "Noch nichts", labels, series: [{ name: "angesehen", values: days.map(() => 0) }] },
+        ] },
         { title: "Plätze (type: ranks)", items: [
           { type: "ranks", title: "Verlauf", labels, rows: [
             { label: "Binokel", sub: "„binokel“", values: days.map((_, i) => (i < 4 ? 5 : i < 12 ? 3 : 2)), of: days.map(() => 30) },

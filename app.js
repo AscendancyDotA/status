@@ -243,8 +243,9 @@
     renderOwner();
   }
   const cell = (v) => (typeof v === "number" ? nf(v, 1) : esc(v ?? "–"));
+  const eur = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
   function ownerItem(it) {
-    if (it.type === "tiles") return `<div class="metrics">${it.tiles.map((t) => `<div class="metric"><div class="v">${cell(t.v)}</div><div class="l">${esc(t.l)}</div>${t.s ? `<div class="rng">${esc(t.s)}</div>` : ""}</div>`).join("")}</div>`;
+    if (it.type === "tiles") return `${it.title ? `<h4>${esc(it.title)}</h4>` : ""}<div class="metrics">${it.tiles.map((t) => `<div class="metric"><div class="v">${cell(t.v)}</div><div class="l">${esc(t.l)}</div>${t.s ? `<div class="rng">${esc(t.s)}</div>` : ""}</div>`).join("")}</div>${it.note ? `<p class="small">${esc(it.note)}</p>` : ""}`;
     if (it.type === "table") return `${it.title ? `<h4>${esc(it.title)}</h4>` : ""}<div class="tscroll"><table><thead><tr>${it.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${it.rows.map((r) => `<tr>${r.map((v) => `<td>${cell(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${it.note ? `<p class="small">${esc(it.note)}</p>` : ""}`;
     if (it.type === "bars") {
       const vals = it.values.map((v) => (typeof v === "number" && isFinite(v) ? v : null)), n = vals.length;
@@ -268,6 +269,24 @@
       const tip = (i) => `${esc(it.labels[i])}: ${vals[i] == null ? "keine Daten" : nf(vals[i])}${tv && tv[i] != null ? ` · ${esc(cfg.label)}: ${fmt(tv[i])}` : ""}`;
       const tl = tlast != null ? ` · <span class="tlbl" title="${cfg.kind === "ema" ? "Exponentiell gleitender" : "Gleitender"} Mittelwert über ${cfg.window} Werte; fehlende Werte zählen nicht als 0">${esc(cfg.label)}: <b>${fmt(tlast)}</b></span>` : "";
       return `<h4>${esc(it.title)} <span class="small">${it.sum === false ? "" : `Summe ${nf(total)} · `}höchster Wert ${nf(max)}${tl}</span></h4><div class="obars" role="img" aria-label="${esc(it.title)}">${vals.map((v, i) => `<i class="${v == null ? "nod" : ""}" style="height:${v == null ? 100 : v ? Math.max(4, (v / max) * 100).toFixed(1) : 0}%" title="${tip(i)}"></i>`).join("")}${svg}</div><div class="upline"><span>${esc(it.labels[0])}</span>${n > 8 ? `<span>${esc(it.labels[Math.floor(n / 2)])}</span>` : ""}<span>${esc(it.labels[n - 1])}</span></div>${it.note ? `<p class="small">${esc(it.note)}</p>` : ""}`;
+    }
+    if (it.type === "series") {
+      // one or more series over days, drawn twice: per day and added up (base = what was there before the first day)
+      const f = (v) => (it.unit === "€" ? eur.format(v) : nf(v) + (it.unit ? " " + esc(it.unit) : ""));
+      const sum = (a) => a.reduce((x, y) => x + y, 0);
+      const cum = it.series.map((s) => { let t = s.base || 0; return s.values.map((v) => (t += v || 0)); });
+      const total = sum(cum.map((c) => c.at(-1) || 0));
+      const many = it.series.length > 1;
+      const chart = (name, rows, head) => {
+        const tops = it.labels.map((_, i) => sum(rows.map((r) => r[i] || 0))), max = Math.max(...tops, 0) || 1;
+        const col = (i) => {
+          const tip = `${it.labels[i]}: ${f(tops[i])}${many && tops[i] ? ` (${it.series.map((s, k) => (rows[k][i] ? `${s.name} ${f(rows[k][i])}` : "")).filter(Boolean).join(", ")})` : ""}`;
+          return `<i title="${esc(tip)}">${rows.map((r, k) => (r[i] > 0 ? `<b class="c${k % 4}" style="height:${Math.max(3, (r[i] / max) * 100).toFixed(1)}%"></b>` : "")).join("")}</i>`;
+        };
+        return `<div><h4>${esc(name)} <span class="small">${head(tops)}</span></h4><div class="sbars" role="img" aria-label="${esc(it.title)}, ${esc(name)}">${it.labels.map((_, i) => col(i)).join("")}</div><div class="upline"><span>${esc(it.labels[0] ?? "")}</span><span>${esc(it.labels.at(-1) ?? "")}</span></div></div>`;
+      };
+      const legend = many ? `<p class="small legend">${it.series.map((s, k) => `<span><b class="c${k % 4}"></b>${esc(s.name)} ${f(cum[k].at(-1) || 0)}</span>`).join("")}</p>` : "";
+      return `<div class="series"><h4 class="stitle">${esc(it.title)}</h4><div class="two">${chart("Pro Tag", it.series.map((s) => s.values), (t) => `höchster Tag ${f(Math.max(0, ...t))}`)}${chart("Gesamt", cum, () => `bis heute ${f(total)}`)}</div>${legend}${it.note ? `<p class="small">${esc(it.note)}</p>` : ""}</div>`;
     }
     if (it.type === "ranks") {
       // Places over time, one small line per row (rank 1 at the top). values: a place, 0 = looked and not on the list,

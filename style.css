@@ -87,6 +87,20 @@ svg:has(.trend-line) .spark-line{opacity:.5;stroke-width:1.2}
 .obars i.nod{background:repeating-linear-gradient(135deg,var(--track) 0 3px,transparent 3px 6px);border-radius:2px}
 .obars:has(.otrend) i:not(.nod){opacity:.7}
 .otrend{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.series{margin-top:1.3rem}
+.owner .series .stitle{margin-bottom:0}
+.series .two{display:grid;grid-template-columns:1fr 1fr;gap:0 1.4rem}
+.series .two h4{font-size:.88rem;margin:.5rem 0 .35rem}
+.sbars{display:flex;gap:1px;height:84px;align-items:stretch;border-bottom:1px solid var(--line)}
+.sbars i{flex:1;min-width:1px;display:flex;flex-direction:column-reverse}
+.sbars i:hover{background:var(--track)}
+.sbars b,.legend b{display:block;background:var(--acc2)}
+.sbars b:last-child{border-radius:2px 2px 0 0}
+.sbars b.c1,.legend b.c1{background:#5b9bd5}.sbars b.c2,.legend b.c2{background:#8f7ee7}.sbars b.c3,.legend b.c3{background:var(--idle)}
+.legend{display:flex;flex-wrap:wrap;gap:.2rem 1.1rem;margin:.5rem 0 0}
+.legend span{display:inline-flex;align-items:center;gap:.4rem}
+.legend b{width:.7rem;height:.7rem;border-radius:3px}
+@media (max-width:640px){.series .two{grid-template-columns:1fr}}
 .ranks{display:grid;grid-template-columns:minmax(9rem,max-content) 1fr max-content;gap:.35rem .9rem;align-items:center}
 .rrow{display:contents}
 .rrow .rl{white-space:nowrap}
